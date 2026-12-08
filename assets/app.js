@@ -249,3 +249,120 @@
   window.App = { register: register, mount: mount, money: money, num: num, pct: pct, chart: chart, esc: esc, el: el, ls: ls, toCSV: toCSV, download: download, toast: toast, duration: duration, lab: lab, currency: function () { return cur; }, setCurrency: setCur, mounted: mounted };
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', init); else init();
 })();
+
+/* ---------- banniere d'installation PWA (FR / EN / AR) ---------- */
+(function () {
+  var isStandalone =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true;
+  if (isStandalone) return;
+  try {
+    if (sessionStorage.getItem('pwa_bar_closed') === '1') return;
+  } catch (e) {}
+
+  var lang = (window.T && window.T.lang) || document.documentElement.lang || 'fr';
+  if (lang !== 'fr' && lang !== 'en' && lang !== 'ar') lang = 'fr';
+
+  var copy = {
+    fr: {
+      prompt: 'Installer Épargne Pro sur votre écran d’accueil',
+      btn: 'Installer',
+      ios: 'iPhone / iPad : appuyez sur Partager (↑) puis « Sur l’écran d’accueil ».',
+      android: 'Android : appuyez sur le menu ⋮ puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».',
+      other: 'Ouvrez le menu du navigateur puis cliquez sur « Installer l’application ».'
+    },
+    en: {
+      prompt: 'Install Savings & Investment Pro on your home screen',
+      btn: 'Install',
+      ios: 'iPhone / iPad: tap Share (↑) then "Add to Home Screen".',
+      android: 'Android: tap menu ⋮ then "Install app" or "Add to Home screen".',
+      other: 'Open your browser menu and click "Install app".'
+    },
+    ar: {
+      prompt: 'ثبّت تطبيق المدخرات والاستثمار على شاشتك الرئيسية',
+      btn: 'تثبيت',
+      ios: 'iPhone / iPad: اضغط على مشاركة (↑) ثم « إضافة إلى الشاشة الرئيسية ».',
+      android: 'Android: اضغط على القائمة ⋮ ثم « تثبيت التطبيق » أو « الإضافة إلى الشاشة الرئيسية ».',
+      other: 'افتح قائمة المتصفح ثم اختر « تثبيت التطبيق ».'
+    }
+  }[lang];
+
+  var deferredPrompt = null;
+  var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  var isAndroid = /android/i.test(navigator.userAgent);
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    showBar();
+  });
+
+  function getHelpText() {
+    if (isIOS) return copy.ios;
+    if (isAndroid) return copy.android;
+    return copy.other;
+  }
+
+  function showBar() {
+    if (document.getElementById('pwa-simple-bar')) return;
+    var bar = document.createElement('div');
+    bar.id = 'pwa-simple-bar';
+    if (lang === 'ar') bar.setAttribute('dir', 'rtl');
+    bar.style.cssText =
+      'position:fixed;bottom:12px;left:12px;right:12px;z-index:9999;background:#0f172a;color:#fff;padding:10px 14px;border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-family:inherit;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.25);';
+
+    var text = document.createElement('span');
+    text.id = 'pwa-simple-msg';
+    text.textContent = copy.prompt;
+
+    var actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;align-items:center;gap:8px;flex-shrink:0;';
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = copy.btn;
+    btn.style.cssText =
+      'background:#22c55e;color:#052e16;border:none;padding:6px 12px;border-radius:7px;font-weight:700;cursor:pointer;';
+    btn.onclick = function () {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.finally(function () {
+          deferredPrompt = null;
+          bar.remove();
+        });
+      } else {
+        text.textContent = getHelpText();
+      }
+    };
+
+    var closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', 'Fermer');
+    closeBtn.textContent = '✕';
+    closeBtn.style.cssText =
+      'background:transparent;color:#cbd5e1;border:none;font-size:15px;cursor:pointer;padding:2px 6px;';
+    closeBtn.onclick = function () {
+      try {
+        sessionStorage.setItem('pwa_bar_closed', '1');
+      } catch (e) {}
+      bar.remove();
+    };
+
+    actions.appendChild(btn);
+    actions.appendChild(closeBtn);
+    bar.appendChild(text);
+    bar.appendChild(actions);
+    document.body.appendChild(bar);
+  }
+
+  window.addEventListener('appinstalled', function () {
+    var b = document.getElementById('pwa-simple-bar');
+    if (b) b.remove();
+  });
+
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      if (!deferredPrompt) showBar();
+    }, 1500);
+  });
+})();
